@@ -153,7 +153,7 @@ export default function App() {
     }
     switch (activeView) {
       case "home":
-        return "linear-gradient(rgba(2, 32, 10, 0.45), rgba(2, 32, 10, 0.9)), url('/webp/newback.webp?v=3') center/cover no-repeat";
+        return "linear-gradient(rgba(2, 32, 10, 0.45), rgba(2, 32, 10, 0.9)), url('/audio/webm/SAULOG%20AVP%202026%20V3.webm') center/cover no-repeat";
       case "heritage":
         return "#ffffff";
       case "tagbeats":

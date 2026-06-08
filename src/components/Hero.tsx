@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { motion } from "motion/react";
 
 interface HeroProps {
@@ -8,6 +10,87 @@ interface HeroProps {
 }
 
 export default function Hero({ onSwitchToHeritage, onPlanVisit, weatherDescription, temperature }: HeroProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isAudioMuted, setIsAudioMuted] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const audio = audioRef.current;
+    if (!video || !audio) return;
+
+    audio.muted = isAudioMuted;
+
+    const enforceNormalPace = () => {
+      video.defaultPlaybackRate = 1;
+      video.playbackRate = 1;
+      audio.defaultPlaybackRate = 1;
+      audio.playbackRate = 1;
+    };
+
+    const syncAudioTime = () => {
+      if (Math.abs(audio.currentTime - video.currentTime) > 0.25) {
+        audio.currentTime = video.currentTime;
+      }
+    };
+
+    const onPlay = () => {
+      audio.currentTime = video.currentTime;
+      if (!isAudioMuted) {
+        void audio.play().catch(() => {
+          // Browser may block autoplay with sound until user interaction.
+        });
+      }
+    };
+
+    const onPause = () => {
+      audio.pause();
+    };
+
+    const onRateChange = () => {
+      enforceNormalPace();
+    };
+
+    const unlockAudioOnFirstInteraction = () => {
+      if (!video.paused && !isAudioMuted) {
+        audio.currentTime = video.currentTime;
+        void audio.play().catch(() => {
+          // Keep silent on blocked play attempts.
+        });
+      }
+    };
+
+    enforceNormalPace();
+    video.addEventListener("loadedmetadata", enforceNormalPace);
+    video.addEventListener("play", onPlay);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("ratechange", onRateChange);
+    video.addEventListener("seeking", syncAudioTime);
+    video.addEventListener("timeupdate", syncAudioTime);
+    window.addEventListener("pointerdown", unlockAudioOnFirstInteraction, { once: true });
+    window.addEventListener("keydown", unlockAudioOnFirstInteraction, { once: true });
+
+    return () => {
+      video.removeEventListener("loadedmetadata", enforceNormalPace);
+      video.removeEventListener("play", onPlay);
+      video.removeEventListener("pause", onPause);
+      video.removeEventListener("ratechange", onRateChange);
+      video.removeEventListener("seeking", syncAudioTime);
+      video.removeEventListener("timeupdate", syncAudioTime);
+      window.removeEventListener("pointerdown", unlockAudioOnFirstInteraction);
+      window.removeEventListener("keydown", unlockAudioOnFirstInteraction);
+    };
+    if (!isAudioMuted && !video.paused) {
+      void audio.play().catch(() => {
+        // Ignore autoplay restriction until user interacts.
+      });
+    }
+
+    if (isAudioMuted) {
+      audio.pause();
+    }
+  }, [isAudioMuted]);
+
   return (
     <section
       id="gateway-hero"
@@ -21,12 +104,25 @@ export default function Hero({ onSwitchToHeritage, onPlanVisit, weatherDescripti
         id="hero-background-media" 
         className="absolute inset-0 z-0 overflow-hidden bg-transparent"
       >
-        {/* Full-bleed background image with temp/sdasdasd.png as requested */}
+        {/* Full-bleed background video */}
         <div className="absolute inset-0 select-none transition-opacity duration-1000">
-          <img 
-            src="/webp/newback.webp?v=3" 
-            alt="Tagbilaran Heritage and Tourism Ecosystem" 
-            className="w-full h-full object-cover filter saturate-[1.12] brightness-[0.75] contrast-[1.02]" 
+          <video
+            ref={videoRef}
+            src="/audio/webm/SAULOG%20AVP%202026%20V3.webm"
+            aria-hidden="true"
+            muted
+            autoPlay
+            loop
+            playsInline
+            preload="auto"
+            className="w-full h-full object-cover filter saturate-[1.12] brightness-[0.75] contrast-[1.02]"
+          />
+          <audio
+            ref={audioRef}
+            src="/audio/SAULOG%20AVP%202026%20V3.mp3"
+            loop
+            preload="auto"
+            className="hidden"
           />
           {/* Deep environmental tint overlays for maximum readability */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#152614]/30 via-transparent to-[#152614]/45 pointer-events-none z-15" />
@@ -90,6 +186,15 @@ export default function Hero({ onSwitchToHeritage, onPlanVisit, weatherDescripti
           WHERE HISTORY MEETS FRIENDSHIP
         </motion.p>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setIsAudioMuted((prev) => !prev)}
+        aria-label={isAudioMuted ? "Unmute background audio" : "Mute background audio"}
+        className="absolute bottom-10 right-6 z-50 h-10 w-10 sm:h-11 sm:w-11 rounded-full border border-[#8EE6A8]/85 bg-linear-to-br from-[#66D17F] to-[#49B368] text-[#F2FFF6] transition-transform duration-200 hover:scale-105 active:scale-95 flex items-center justify-center"
+      >
+        {isAudioMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+      </button>
     </section>
   );
 }

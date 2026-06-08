@@ -9,6 +9,7 @@ dotenv.config();
 
 const app = express();
 const PORT = 3000;
+const HOST = process.env.HOST || "127.0.0.1";
 
 app.use(express.json());
 
@@ -386,8 +387,9 @@ async function start() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Tagbilaran Tourism dev server running at http://0.0.0.0:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    const displayHost = HOST === "0.0.0.0" ? "localhost" : HOST;
+    console.log(`Tagbilaran Tourism dev server running at http://${displayHost}:${PORT}`);
   });
 }
 
